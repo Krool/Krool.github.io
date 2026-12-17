@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Send feedback on a Krool World game, mod or tool.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://kw-feedback.junk797.workers.dev; form-action 'none';">
+    <script>if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-mode');</script>
+    <title>Send feedback · Krool World</title>
+    <link rel="canonical" href="https://krool.github.io/feedback.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .fb { max-width: 36rem; margin: 0 auto; padding: 4rem 1.25rem 3rem; position: relative; z-index: 2; }
+        .fb h1 { font-family: var(--font-display); font-size: 2rem; margin-bottom: 0.5rem; }
+        .fb .lead { color: var(--text-secondary); margin-bottom: 1.75rem; }
+        .fb label { display: block; font-weight: 600; margin: 1.25rem 0 0.4rem; }
+        .fb label .opt { color: var(--text-muted); font-weight: 400; }
+        .fb select, .fb textarea { width: 100%; box-sizing: border-box; padding: 0.7rem 0.8rem; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); font: inherit; font-size: 16px; }
+        .fb select { min-height: 44px; }
+        .fb textarea { min-height: 9rem; resize: vertical; line-height: 1.45; }
+        .fb .count { text-align: right; color: var(--text-muted); font-size: 0.8rem; margin-top: 0.3rem; }
+        .fb .stars { display: flex; gap: 0.25rem; }
+        .fb .star { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; font-size: 1.7rem; line-height: 1; color: var(--text-muted); cursor: pointer; opacity: 0.55; }
+        .fb .star.on { color: #f5b301; opacity: 1; }
+        .fb .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+        .fb .note { color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem; }
+        .fb .note a { color: var(--accent); }
+        .fb .row { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; flex-wrap: wrap; }
+        .fb button[type=submit] { min-height: 44px; padding: 0 1.4rem; border-radius: 10px; border: 0; background: var(--accent-hover); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        .fb button[type=submit]:disabled { opacity: 0.5; cursor: default; }
+        .fb .status { color: var(--text-secondary); min-height: 1.4em; }
+        .fb .status.ok { color: #22c55e; }
+        .fb .status.bad { color: #f87171; }
+        .fb :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .fb .back { display: block; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.875rem; color: var(--accent); }
+        html.light-mode body { --bg-primary: #faf9f7; --bg-card: #f5f4f1; --text-primary: #1a1a1a; --text-secondary: #525252; --text-muted: #737373; --accent: #2563eb; --accent-hover: #2563eb; --border: #e5e5e5; }
+    </style>
+</head>
+<body>
+    <main class="fb">
+        <h1>Send feedback</h1>
+        <p class="lead">What do you like, what bugs you, what would you add? It goes straight to the developer.</p>
+        <form id="fb" novalidate>
+            <label for="game">What is it about?</label>
+            <select id="game" required>
+                <option value="">Choose one</option>
+                <optgroup label="Games">
+                    <option value="lanecraft">Lanecraft</option>
+                    <option value="war-game">Warlike</option>
+                    <option value="friend-soccer">Friend Soccer</option>
+                    <option value="sling-party">Sling Party</option>
+                    <option value="dive-dude-2">Dive Dude 2</option>
+                    <option value="dive-dude">Dive Dude</option>
+                    <option value="combo-ace">Combo Ace</option>
+                    <option value="roguecraft">Roguecraft</option>
+                </optgroup>
+                <optgroup label="Mods">
+                    <option value="kw-forever" data-mod>Krool World Forever (World of Warcraft addon)</option>
+                    <option value="kw-ui-valheim" data-mod>Krool World UI (Valheim mod)</option>
+                </optgroup>
+                <optgroup label="Apps and tools">
+                    <option value="kw-home">Krool World Home</option>
+                    <option value="desktop-aquarium">Desktop Aquarium</option>
+                    <option value="ffa">Fantasy Football Analyzer</option>
+                </optgroup>
+                <option value="other">Something else</option>
+            </select>
+
+            <label id="rating-label">Rating <span class="opt">(optional)</span></label>
+            <div class="stars" id="stars" role="radiogroup" aria-labelledby="rating-label"></div>
+
+            <label for="text">Your feedback</label>
+            <textarea id="text" maxlength="1000" placeholder="Type here…"></textarea>
+            <div class="count" id="count">0 / 1000</div>
+            <input class="trap" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+            <p class="note">Anonymous: only your words, the rating and what it is about are sent. Please leave out personal details. Kept six months. <a href="privacy.html#feedback">Privacy</a></p>
+            <div class="row">
+                <button type="submit" id="send" disabled>Send</button>
+                <span class="status" id="status" role="status"></span>
+            </div>
+        </form>
+        <a class="back" href="./">&larr; Back to Krool World</a>
+    </main>
+    <script>
+    (function () {
+        var SERVER = 'https://kw-feedback.junk797.workers.dev/submit';
+        var MIN = 3;
+        var form = document.getElementById('fb');
+        var game = document.getElementById('game');
+        var text = document.getElementById('text');
+        var count = document.getElementById('count');
+        var send = document.getElementById('send');
+        var status = document.getElementById('status');
+        var trap = document.getElementById('website');
+        var starsBox = document.getElementById('stars');
+        var rating = 0, busy = false, sent = false, stars = [];
+
+        // ?for=<id> picks what it is about (a mod or a game links here with its own id).
+        var wanted = new URLSearchParams(location.search).get('for');
+        if (wanted && game.querySelector('option[value="' + wanted.replace(/[^a-z0-9-]/g, '') + '"]')) game.value = wanted;
+
+        function paint() {
+            stars.forEach(function (b, i) { b.classList.toggle('on', i < rating); b.setAttribute('aria-checked', String(i + 1 === rating)); });
+        }
+        for (var i = 1; i <= 5; i++) (function (n) {
+            var b = document.createElement('button');
+            b.type = 'button'; b.className = 'star'; b.textContent = '★';
+            b.setAttribute('role', 'radio'); b.setAttribute('aria-label', n + ' star' + (n > 1 ? 's' : ''));
+            b.addEventListener('click', function () { rating = rating === n ? 0 : n; paint(); });
+            stars.push(b); starsBox.appendChild(b);
+        })(i);
+        paint();
+
+        function sync() {
+            count.textContent = text.value.length + ' / 1000';
+            send.disabled = busy || sent || !game.value || text.value.trim().length < MIN;
+        }
+        text.addEventListener('input', sync);
+        game.addEventListener('change', sync);
+        sync();
+
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (busy || sent || send.disabled) return;
+            busy = true; sync();
+            status.className = 'status'; status.textContent = 'Sending…';
+            var opt = game.options[game.selectedIndex];
+            fetch(SERVER, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ game: game.value, platform: opt && opt.hasAttribute('data-mod') ? 'mod' : 'page', rating: rating || undefined, text: text.value.trim(), website: trap.value })
+            }).then(function (r) {
+                if (r.ok) {
+                    sent = true;
+                    status.className = 'status ok'; status.textContent = 'Thank you! Sent.';
+                    text.disabled = true; game.disabled = true;
+                    stars.forEach(function (b) { b.disabled = true; });
+                    return;
+                }
+                status.className = 'status bad';
+                status.textContent = r.status === 429 ? 'Too many messages just now. Please try again later.' : 'That did not send. Please try again.';
+            }).catch(function () {
+                status.className = 'status bad'; status.textContent = 'Could not reach the server. Check your connection and try again.';
+            }).then(function () { busy = false; sync(); });
+        });
+    })();
+    </script>
+</body>
+</html>
