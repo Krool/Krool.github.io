@@ -444,8 +444,113 @@ body.light-mode .theme-toggle .icon-moon { display: none; }
 }
 
 .view-controls .container {
+    position: relative;
     display: flex;
-    justify-content: center;
+    gap: 0.75rem;
+}
+
+[hidden] { display: none !important; }
+
+/* Search takes the slack; the toggles set the row height. */
+.finder {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.finder:hover { border-color: var(--border-hover); }
+.finder:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-light); }
+
+.finder button {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    width: 44px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.finder button:hover { color: var(--text-primary); }
+
+.view-controls svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.finder-input {
+    flex: 1;
+    min-width: 0;
+    height: 0;
+    min-height: 100%;
+    padding: 0;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font: 400 0.95rem var(--font-body);
+    appearance: none;
+}
+
+.finder-input::placeholder { color: var(--text-muted); opacity: 1; }
+.finder-input::-webkit-search-cancel-button { display: none; }
+.finder-count { color: var(--text-muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.finder:not(.has-query) .finder-clear { visibility: hidden; }
+.finder-empty { text-align: center; color: var(--text-secondary); }
+.finder-empty button { background: none; border: none; font: inherit; color: var(--accent); cursor: pointer; }
+
+.kind-toggle .view-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-inline: 0.9rem;
+}
+
+.kind-toggle svg { margin-block: -2px; }
+
+@media (max-width: 768px) {
+    .view-controls .container { gap: 0.5rem; justify-content: center; }
+    .kind-toggle span { display: none; }
+    .view-controls .view-toggle-btn { padding-inline: 0.8rem; }
+    /* Closed: a round icon. Open: covers the row, so nothing moves. */
+    .finder { flex: 0 0 46px; }
+    .finder:not(.open) > :not(.finder-open) { display: none; }
+    .finder.open {
+        position: absolute;
+        inset: 0 1.5rem;
+        z-index: 2;
+    }
+    .finder-input { font-size: 16px; } /* smaller makes iOS zoom the page */
+}
+
+/* Fixed height, so smaller type can't shrink the row and the arrow can't wrap it. */
+@media (max-width: 480px) {
+    .view-controls .container { gap: 0.4rem; }
+    .view-controls .view-toggle { height: 2.65rem; }
+    .view-controls .view-toggle-btn { font-size: 0.8rem; padding: 0 0.5rem; white-space: nowrap; }
+    .view-controls .kind-toggle .view-toggle-btn { padding: 0 0.6rem; }
+    .finder { flex-basis: 2.65rem; }
+    .finder:not(.open) .finder-open { width: 100%; }
+    .finder.open { inset: 0 1rem; }
+}
+
+@media (max-width: 350px) {
+    .view-controls .container { gap: 0.25rem; }
+    .view-controls .view-toggle-btn { font-size: 0.72rem; padding: 0 0.3rem; }
+    .view-controls .kind-toggle .view-toggle-btn { padding: 0 0.4rem; }
 }
 
 .view-toggle {
@@ -487,7 +592,9 @@ body.light-mode .view-toggle-btn.active {
 body.view-timeline #phone-games,
 body.view-timeline #web-games,
 body.view-timeline #desktop,
-body.view-timeline #web-tools {
+body.view-timeline #web-tools,
+body.view-timeline #mods,
+body.view-results main > section.section {
     display: none;
 }
 

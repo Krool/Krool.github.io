@@ -148,10 +148,50 @@ document.querySelectorAll('.has-video').forEach(card => {
 // View Toggle - Category / Timeline
 // ============================================
 (function() {
-    const toggle = document.querySelector('.view-toggle');
+    const toggle = document.getElementById('view-toggle');
     const timelineSection = document.getElementById('timeline-section');
     const timelineGrid = document.getElementById('timeline-grid');
     if (!toggle || !timelineGrid || !timelineSection) return;
+
+    // ---- Finder: search + kind filter ----
+    const $ = id => document.getElementById(id);
+    const finder = $('finder'), input = $('finder-input');
+    const resultsSection = $('results-section'), resultsGrid = $('results-grid');
+    const kindBtns = [...document.querySelectorAll('[data-kind].view-toggle-btn')];
+    let query = '', kind = '', shownKey = '';
+
+    // Words, lowercased; "co-op" also yields "coop", "next.js" also "nextjs".
+    const words = s => {
+        const out = [];
+        s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').split(/\s+/).forEach(w => {
+            const parts = w.split(/[^a-z0-9#+]+/).filter(Boolean);
+            out.push(...parts);
+            if (parts.length > 1) out.push(parts.join(''));
+        });
+        return out;
+    };
+    // Searched in this order; an earlier field outranks every later one.
+    const index = new Map();
+    document.querySelectorAll('.project-card').forEach(card => {
+        const text = sel => [...card.querySelectorAll(sel)].map(e => e.textContent).join(' ');
+        index.set(card, [
+            [1000, words(text('h3'))],
+            [100, words(text('.project-tags span') + ' ' + card.closest('.section').querySelector('.section-title').textContent)],
+            [100, words(card.dataset.keywords || '')],
+            [1, words(text('.project-content > p') + ' ' + text('.project-links a, .project-links .btn'))]
+        ]);
+    });
+    // Every word typed must start some word on the card. 0 = no match.
+    function score(card) {
+        let total = 0;
+        for (const q of words(query)) {
+            const hit = index.get(card).find(([, ws]) => ws.some(w => w.startsWith(q)));
+            if (!hit) return 0;
+            total += hit[0];
+        }
+        return total || 1;
+    }
+    const isShown = card => (!kind || card.dataset.kind === kind) && score(card) > 0;
 
     // Snapshot each project card's original parent + order so we can restore.
     const originalHomes = [];
@@ -248,7 +288,7 @@ document.querySelectorAll('.has-video').forEach(card => {
     function buildTimeline() {
         timelineGrid.innerHTML = '';
         const dated = originalHomes
-            .filter(({ card }) => card.dataset.date)
+            .filter(({ card }) => card.dataset.date && isShown(card))
             .map(({ card }) => card)
             .sort((a, b) => timelineDir === 'desc'
                 ? b.dataset.date.localeCompare(a.dataset.date)
@@ -268,8 +308,65 @@ document.querySelectorAll('.has-video').forEach(card => {
             timelineGrid.appendChild(card);
         });
 
-        buildRuler(dated);
+        if (dated.length) buildRuler(dated);
+        else if (timelineRuler) timelineRuler.innerHTML = '';
     }
+
+    function render() {
+        const isTimeline = document.body.classList.contains('view-timeline');
+        const cards = originalHomes.map(h => h.card).filter(isShown);
+        const flat = !isTimeline && !!query;
+        if (flat) cards.sort((a, b) => score(b) - score(a)); // stable: ties keep page order
+        const key = [isTimeline, flat, timelineDir, ...cards.map(c => originalHomes.findIndex(h => h.card === c))].join();
+        if (key !== shownKey) { // leave playing videos alone when nothing changed
+            shownKey = key;
+            if (isTimeline) buildTimeline();
+            else restoreCategory();
+            if (flat) cards.forEach(c => resultsGrid.appendChild(c));
+            originalHomes.forEach(({ card, parent }) => {
+                card.hidden = !cards.includes(card);
+                if (!flat && !isTimeline) parent.closest('.section').hidden = !cards.some(c => c.parentElement === parent);
+            });
+        }
+        document.body.classList.toggle('view-results', flat || !cards.length);
+        resultsSection.hidden = !(flat || !cards.length);
+        $('finder-empty').hidden = cards.length > 0;
+        const filtering = !!(query || kind);
+        finder.classList.toggle('has-query', !!input.value);
+        $('finder-count').textContent = query ? cards.length : '';
+        $('finder-status').textContent = filtering ? `${cards.length} project${cards.length === 1 ? '' : 's'}` : '';
+        kindBtns.forEach(b => {
+            b.classList.toggle('active', b.dataset.kind === kind);
+            b.setAttribute('aria-pressed', String(b.dataset.kind === kind));
+        });
+    }
+
+    // replaceState: typing must not fill the back button with half-words.
+    function setFilter(next) {
+        if ('query' in next) query = next.query.trim();
+        if ('kind' in next) kind = next.kind;
+        render();
+        const url = new URL(window.location.href);
+        query ? url.searchParams.set('q', query) : url.searchParams.delete('q');
+        kind ? url.searchParams.set('type', kind) : url.searchParams.delete('type');
+        history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+    const clearAll = () => { input.value = ''; finder.classList.remove('open'); setFilter({ query: '', kind: '' }); };
+
+    input.addEventListener('input', () => setFilter({ query: input.value }));
+    input.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        if (input.value) { input.value = ''; setFilter({ query: '' }); }
+        else { finder.classList.remove('open'); input.blur(); }
+    });
+    input.addEventListener('blur', () => { if (!input.value) finder.classList.remove('open'); });
+    finder.addEventListener('submit', e => { e.preventDefault(); input.blur(); }); // drops the phone keyboard
+    $('finder-open').addEventListener('click', () => { finder.classList.add('open'); input.focus(); });
+    $('finder-clear').addEventListener('mousedown', e => e.preventDefault());
+    $('finder-clear').addEventListener('click', () => { input.value = ''; setFilter({ query: '' }); finder.classList.remove('open'); });
+    $('finder-reset').addEventListener('click', clearAll);
+    kindBtns.forEach(b => b.addEventListener('click', () => setFilter({ kind: kind === b.dataset.kind ? '' : b.dataset.kind })));
 
     function restoreCategory() {
         originalHomes.forEach(({ card, parent }) => parent.appendChild(card));
@@ -297,11 +394,9 @@ document.querySelectorAll('.has-video').forEach(card => {
     function setView(view, { url = true, replace = false } = {}) {
         const isTimeline = view === 'timeline';
         if (isTimeline) {
-            buildTimeline();
             timelineSection.removeAttribute('hidden');
             document.body.classList.add('view-timeline');
         } else {
-            restoreCategory();
             timelineSection.setAttribute('hidden', '');
             document.body.classList.remove('view-timeline');
         }
@@ -310,6 +405,7 @@ document.querySelectorAll('.has-video').forEach(card => {
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
+        render();
         updateTimelineBtnLabel();
         localStorage.setItem('projectView', view);
         if (url) syncUrl(view, { replace });
@@ -324,7 +420,7 @@ document.querySelectorAll('.has-video').forEach(card => {
             timelineDir = timelineDir === 'desc' ? 'asc' : 'desc';
             localStorage.setItem('timelineDir', timelineDir);
             updateTimelineBtnLabel();
-            buildTimeline();
+            render();
             syncUrl('timeline');
             return;
         }
@@ -336,6 +432,7 @@ document.querySelectorAll('.has-video').forEach(card => {
     const categoryAnchors = ['#phone-games', '#web-games', '#desktop', '#web-tools', '#mods'];
     document.querySelectorAll('.nav-links a[href^="#"], .footer-links a[href^="#"]').forEach(a => {
         a.addEventListener('click', () => {
+            if (query || kind) clearAll(); // the target section may be filtered out
             if (document.body.classList.contains('view-timeline') &&
                 categoryAnchors.includes(a.getAttribute('href'))) {
                 // Replace, not push: the hash navigation that follows adds its own entry.
@@ -359,6 +456,11 @@ document.querySelectorAll('.has-video').forEach(card => {
         setView(view, { url: false });
     });
 
+    input.value = initialParams.get('q') || '';
+    query = input.value.trim();
+    if (['game', 'software'].includes(initialParams.get('type'))) kind = initialParams.get('type');
+    if (query) finder.classList.add('open');
+
     const saved = localStorage.getItem('projectView');
     const startView = urlView === 'timeline' ? 'timeline'
         : urlView === 'category' ? 'category'
@@ -368,6 +470,8 @@ document.querySelectorAll('.has-video').forEach(card => {
     } else if (urlView || urlOrder) {
         // Clean stray/partial params off the address bar without adding history.
         setView('category', { replace: true });
+    } else {
+        render();
     }
 })();
 
